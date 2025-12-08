@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arcade Dashboard — Mini Games</title>
+  <style>
+    /* GAMING DASHBOARD THEME (dark, neon) */
+    :root{
+      --bg:#07121a;--panel:#071522;--muted:#9fb0c8;--neon:#06b6d4;--accent:#7c3aed;--glass:rgba(255,255,255,0.03)
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:#dceefb}
+    body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 10% 10%,rgba(124,58,237,0.07),transparent),linear-gradient(180deg,#020617,#07121a);}
+    .wrap{display:grid;grid-template-columns:260px 1fr;gap:20px;min-height:100vh;padding:28px}
+    /* SIDEBAR */
+    .sidebar{background:linear-gradient(180deg,var(--panel),#041422);border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    .logo{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+    .logo .icon{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--neon),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:700;color:#021223}
+    .logo h2{margin:0;font-size:16px}
+    .nav{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .nav button{background:transparent;border:none;color:var(--muted);text-align:left;padding:10px;border-radius:10px;cursor:pointer}
+    .nav button.active{color:var(--neon);background:linear-gradient(90deg,rgba(6,182,212,0.06),rgba(124,58,237,0.03));box-shadow:inset 0 0 40px rgba(6,182,212,0.02)}
+    .meta{margin-top:18px;font-size:13px;color:var(--muted)}
+
+    /* MAIN AREA */
+    .main{padding:10px}
+    .header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+    .header .title{font-size:20px}
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,rgba(6,182,212,0.12),rgba(124,58,237,0.06));border-color:rgba(6,182,212,0.4);color:var(--neon)}
+
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);min-height:260px;display:flex;flex-direction:column}
+    .card h3{margin:0 0 6px 0}
+    .card .preview{flex:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border-radius:8px;padding:8px}
+    .small{font-size:13px;color:var(--muted)}
+    .game-area{min-height:180px}
+
+    /* specific UI tweaks for games */
+    #snake-canvas{background:#02161f;border-radius:8px;border:1px solid rgba(6,182,212,0.03)}
+    .board-2048{display:grid;grid-template-columns:repeat(4,60px);gap:8px;padding:8px;background:#04151b;border-radius:8px}
+    .tile{width:60px;height:60px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+
+    /* responsive */
+    @media(max-width:900px){.wrap{grid-template-columns:1fr;}.grid{grid-template-columns:repeat(2,1fr)} }
+    @media(max-width:560px){.grid{grid-template-columns:1fr}}
+
+    /* subtle animations */
+    .card{transition:transform .18s ease,box-shadow .18s ease}
+    .card:hover{transform:translateY(-6px);box-shadow:0 14px 40px rgba(2,6,23,0.6)}
+
+    /* leaderboard modal styling */
+    #leaderboard-modal{display:none;position:fixed;inset:0;background:rgba(2,6,23,0.6);align-items:center;justify-content:center}
+    #leaderboard-modal .panel{background:var(--panel);padding:18px;border-radius:12px;max-width:720px;margin:auto;border:1px solid rgba(255,255,255,0.03)}
+    #leaderboard-modal h4{margin:6px 0}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <aside class="sidebar">
+      <div class="logo"><div class="icon">AG</div><div><h2>Arcade — Dashboard</h2><div class="small">Play + Learn</div></div></div>
+      <nav class="nav" id="tabs"></nav>
+      <div class="meta">Theme: <span id="theme-label">Gaming</span></div>
+      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn" id="sound-toggle">Sound: On</button><button class="btn" id="leaderboard-btn">Leaderboard</button></div>
+    </aside>
+
+    <main class="main">
+      <div class="header">
+        <div>
+          <div class="title">Welcome to the Arcade Dashboard</div>
+          <div class="small">Dark gaming launcher with quick access to mini-games</div>
+        </div>
+        <div class="controls"><button class="btn" id="splash-replay">Replay Intro</button><button class="btn primary" id="about-btn">About</button></div>
+      </div>
+
+      <section class="grid">
+        <!-- Tic-Tac-Toe -->
+        <div class="card game" id="tic-tac-toe" data-name="Tic-Tac-Toe">
+          <h3>Tic-Tac-Toe</h3>
+          <div class="small">Classic 2-player</div>
+          <div class="preview game-area"><div style="width:220px"><div id="ttt-grid" style="display:grid;grid-template-columns:repeat(3,64px);gap:8px"></div><div style="display:flex;justify-content:space-between;margin-top:8px"><button class="btn" id="ttt-reset">Reset</button><div class="small" id="ttt-result">Turn: <span id="ttt-turn">X</span></div></div></div></div>
+        </div>
+
+        <!-- Snake -->
+        <div class="card game" id="snake" data-name="Snake">
+          <h3>Snake</h3>
+          <div class="small">Eat, grow, survive</div>
+          <div class="preview game-area"><canvas id="snake-canvas" width="300" height="300"></canvas></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px"><div><button class="btn" id="snake-start">Start</button><button class="btn" id="snake-pause">Pause</button></div><div class="small">Score: <span id="snake-score">0</span></div></div>
+        </div>
+
+        <!-- Memory Match -->
+        <div class="card game" id="memory" data-name="Memory Match">
+          <h3>Memory Match</h3>
+          <div class="small">Find the pairs</div>
+          <div class="preview game-area"><div id="mem-grid" style="display:grid;grid-template-columns:repeat(4,60px);gap:8px"></div></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="btn" id="mem-reset">Shuffle</button><div class="small" id="mem-status"></div></div>
+        </div>
+
+        <!-- 2048 -->
+        <div class="card game" id="game2048" data-name="2048">
+          <h3>2048</h3>
+          <div class="small">Slide to combine tiles</div>
+          <div class="preview game-area"><div id="board-2048" class="board-2048"></div></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="btn" id="g2048-reset">Reset</button><div class="small">Score: <span id="g2048-score">0</span></div></div>
+        </div>
+
+        <!-- Quick Quiz -->
+        <div class="card game" id="quiz" data-name="Quick Quiz">
+          <h3>Quick Quiz</h3>
+          <div class="small">5 questions</div>
+          <div class="preview game-area"><div style="width:100%"><div id="quiz-q" class="quiz-q"></div><div id="quiz-options" class="options"></div></div></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="quiz-next">Next</button><div class="small" id="quiz-score">Score: 0/0</div></div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Leaderboard modal -->
+  <div id="leaderboard-modal">
+    <div class="panel">
+      <h3>Leaderboards</h3>
+      <div id="leaderboard-content" class="small"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" id="lb-close">Close</button></div>
+    </div>
+  </div>
+
+  <script>
+    // ========== Utilities for localStorage ==========
+    const LS = {
+      get(key, fallback=null){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):fallback } catch(e){return fallback} },
+      set(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)) } catch(e){} }
+    };
+
+    // ---------- Tab wiring ----------
+    const games = Array.from(document.querySelectorAll('.game'));
+    const tabsEl = document.getElementById('tabs');
+    window.activeGameId = games[0] && games[0].id;
+    games.forEach((g,i)=>{
+      const b = document.createElement('button');
+      b.className='btn';
+      b.textContent = g.dataset.name || ('Game '+(i+1));
+      b.onclick = ()=>{
+        document.querySelectorAll('.btn').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        games.forEach(x=>x.style.display='none');
+        g.style.display='block';
+        window.activeGameId=g.id;
+        updateControlsVisibility();
+      };
+      tabsEl.appendChild(b);
+      if(i>0) g.style.display='none'; else b.classList.add('active');
+    });
+
+    // sound toggle
+    const soundToggle = document.getElementById('sound-toggle');
+    let soundOn = true;
+    soundToggle.addEventListener('click',()=>{ soundOn=!soundOn; soundToggle.textContent = 'Sound: '+(soundOn?'On':'Off'); });
+
+    // leaderboard modal
+    const lbBtn = document.getElementById('leaderboard-btn');
+    const lbModal = document.getElementById('leaderboard-modal');
+    const lbClose = document.getElementById('lb-close');
+    lbBtn.addEventListener('click',()=>{ renderLeaderboard(); lbModal.style.display='flex'; });
+    lbClose.addEventListener('click',()=>{ lbModal.style.display='none'; });
+
+    function renderLeaderboard(){
+      const content = document.getElementById('leaderboard-content');
+      // separate leaderboards
+      const snakeHigh = LS.get('snake_highscore',0) || 0;
+      const g2048High = LS.get('g2048_highscore',0) || 0;
+      const t3 = LS.get('tictactoe_stats',{wins:0,losses:0,draws:0});
+      const memBest = LS.get('memory_best_time',null);
+      const quizBest = LS.get('quiz_best_percent',null);
+      content.innerHTML = `
+        <h4>Snake</h4>
+        <div>Player — ${snakeHigh}</div>
+        <h4 style="margin-top:8px">2048</h4>
+        <div>Player — ${g2048High}</div>
+        <h4 style="margin-top:8px">Tic-Tac-Toe (stats)</h4>
+        <div>Wins: ${t3.wins} &nbsp; Losses: ${t3.losses} &nbsp; Draws: ${t3.draws}</div>
+        <h4 style="margin-top:8px">Memory</h4>
+        <div>${memBest?('Best time: '+(Math.round(memBest/100)/10)+'s'):'No record'}</div>
+        <h4 style="margin-top:8px">Quiz</h4>
+        <div>${quizBest?('Best: '+quizBest+'%'):'No record'}</div>
+      `;
+    }
+
+    // ---------- Tic-Tac-Toe (save stats) ----------
+    (function(){
+      const grid = document.getElementById('ttt-grid');
+      const turnEl = document.getElementById('ttt-turn');
+      const resultEl = document.getElementById('ttt-result');
+      const resetBtn = document.getElementById('ttt-reset');
+      grid.innerHTML='';
+      const cells = Array.from({length:9},(_,i)=>{const d=document.createElement('div');d.style.cssText='width:64px;height:64px;background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center;font-size:28px;border-radius:8px;cursor:pointer';d.dataset.i=i;grid.appendChild(d);return d});
+      let board,turn,over;
+      function reset(){board=Array(9).fill(null);turn='X';over=false;cells.forEach(c=>c.textContent='');turnEl.textContent=turn;resultEl.textContent=''}
+      function check(){const W=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(const w of W){const [a,b,c]=w;if(board[a]&&board[a]===board[b]&&board[a]===board[c])return board[a]}if(board.every(x=>x))return 'Draw';return null}
+      function saveResult(result){ const stats = LS.get('tictactoe_stats',{wins:0,losses:0,draws:0}); if(result==='X'){stats.wins++} else if(result==='O'){stats.losses++} else if(result==='Draw'){stats.draws++} LS.set('tictactoe_stats',stats) }
+      cells.forEach(c=>c.addEventListener('click',()=>{if(over) return; const i=+c.dataset.i; if(board[i]) return; board[i]=turn; c.textContent=turn; const r=check(); if(r){over=true; resultEl.textContent=r==='Draw'?'Draw!':(r+' wins!'); saveResult(r==='Draw'?'Draw':r); return} turn=turn==='X'?'O':'X'; turnEl.textContent=turn;}));
+      resetBtn.addEventListener('click',reset); reset();
+    })();
+
+    // ---------- Snake (highscore) ----------
+    (function(){
+      const canvas = document.getElementById('snake-canvas');
+      const ctx = canvas.getContext('2d');
+      const startBtn = document.getElementById('snake-start');
+      const pauseBtn = document.getElementById('snake-pause');
+      const scoreEl = document.getElementById('snake-score');
+      const scale = 15; const cols = Math.floor(canvas.width/scale); const rows = Math.floor(canvas.height/scale);
+      let snake,dir,food,loop,score,paused=false;
+      function rand(){return {x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)}}
+      function placeFood(){let f; do{f=rand()}while(snake.some(s=>s.x===f.x&&s.y===f.y));food=f}
+      function start(){clearInterval(loop);snake=[{x:Math.floor(cols/2),y:Math.floor(rows/2)}];dir={x:1,y:0};placeFood();score=0;paused=false;scoreEl.textContent=score;loop=setInterval(step,90)}
+      function pause(){paused=!paused; if(paused) clearInterval(loop); else loop=setInterval(step,90);}
+      function endGame(){clearInterval(loop); const prev = LS.get('snake_highscore',0)||0; if(score>prev){ LS.set('snake_highscore',score) } }
+      function step(){ if(!snake||!dir) return; const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y}; if(head.x<0) head.x=cols-1; if(head.x>=cols) head.x=0; if(head.y<0) head.y=rows-1; if(head.y>=rows) head.y=0; if(snake.some(s=>s.x===head.x&&s.y===head.y)){ endGame(); return } snake.unshift(head); if(head.x===food.x && head.y===food.y){ score++; scoreEl.textContent=score; placeFood() } else snake.pop(); ctx.clearRect(0,0,canvas.width,canvas.height); ctx.fillStyle='#042028'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.fillStyle='rgba(6,182,212,0.9)'; snake.forEach((s,i)=>{ ctx.fillRect(s.x*scale+1,s.y*scale+1,scale-2,scale-2) }); ctx.fillStyle='#eab308'; ctx.fillRect(food.x*scale+2,food.y*scale+2,scale-4,scale-4); }
+      document.addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); if(k==='arrowup'||k==='w'){ if(dir.y!==1) dir={x:0,y:-1} } if(k==='arrowdown'||k==='s'){ if(dir.y!==-1) dir={x:0,y:1} } if(k==='arrowleft'||k==='a'){ if(dir.x!==1) dir={x:-1,y:0} } if(k==='arrowright'||k==='d'){ if(dir.x!==-1) dir={x:1,y:0} } });
+      window.Snake = { start: start, pause: pause, setDirection: d=>{ if(!d) return; if(dir){ if((d.x===1&&dir.x===-1)||(d.x===-1&&dir.x===1)||(d.y===1&&dir.y===-1)||(d.y===-1&&dir.y===1)) return } dir=d }, state: ()=>({score}) };
+      startBtn.addEventListener('click',start); pauseBtn.addEventListener('click',pause);
+    })();
+
+    // ---------- Memory Match (best time saved) ----------
+    (function(){
+      const grid = document.getElementById('mem-grid'); const status = document.getElementById('mem-status'); const resetBtn = document.getElementById('mem-reset');
+      function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+      let values,flipped,locked,matches,startTime;
+      function init(){ grid.innerHTML=''; const pool=["★","♠","☘","✿","☼","♫","✪","◆"]; values=shuffle(pool.concat(pool)); flipped=[];locked=false;matches=0; startTime=null; status.textContent='Matches: 0/8'; values.forEach((v,i)=>{ const d=document.createElement('div'); d.style.cssText='width:60px;height:60px;background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;font-size:22px'; d.dataset.i=i; d.addEventListener('click',()=>{ if(locked) return; if(flipped.includes(i)) return; if(!startTime) startTime = Date.now(); d.textContent=v; flipped.push(i); if(flipped.length===2){ locked=true; setTimeout(()=>{ const [a,b]=flipped; const cards=document.querySelectorAll('#mem-grid div'); if(values[a]===values[b]){ cards[a].style.visibility='hidden'; cards[b].style.visibility='hidden'; matches++; status.textContent='Matches: '+matches+'/8'; if(matches===8){ // game complete, compute time
+                        const elapsed = Date.now()-startTime; const prev = LS.get('memory_best_time',null); if(prev===null || elapsed<prev){ LS.set('memory_best_time',elapsed); }
+                      }
+                    } else { cards[a].textContent=''; cards[b].textContent=''; } flipped=[]; locked=false; },600) } }); grid.appendChild(d) }) }
+      resetBtn.addEventListener('click',init); init();
+    })();
+
+    // ---------- 2048 (highscore) ----------
+    (function(){
+      const boardEl = document.getElementById('board-2048'); const scoreEl = document.getElementById('g2048-score'); const resetBtn = document.getElementById('g2048-reset');
+      let board,score;
+      function createBoard(){ board=Array.from({length:16},()=>0); addRandom(); addRandom(); render(); score=0; scoreEl.textContent=score }
+      function addRandom(){ const empty=board.map((v,i)=>v===0?i:-1).filter(i=>i>=0); if(!empty.length) return; board[empty[Math.floor(Math.random()*empty.length)]] = Math.random()<0.9?2:4 }
+      function render(){ boardEl.innerHTML=''; board.forEach(v=>{ const t=document.createElement('div'); t.className='tile'; t.textContent=v===0?'':v; t.style.background=v===0?'transparent':(v<=8?'rgba(255,255,255,0.06)':'rgba(6,182,212,0.12)'); boardEl.appendChild(t) }) }
+      function slide(row){ const arr=row.filter(x=>x); for(let i=0;i<arr.length-1;i++){ if(arr[i]===arr[i+1]){ arr[i]*=2; score+=arr[i]; arr.splice(i+1,1); }} while(arr.length<4) arr.push(0); return arr }
+      function rotate(){ const copy=board.slice(); for(let r=0;r<4;r++) for(let c=0;c<4;c++) board[c*4+r]=copy[r*4+c] }
+      function moveLeft(){ let changed=false; for(let r=0;r<4;r++){ const row=board.slice(r*4,r*4+4); const s=slide(row); for(let c=0;c<4;c++){ if(board[r*4+c]!==s[c]) changed=true; board[r*4+c]=s[c] } } if(changed){ addRandom(); render(); scoreEl.textContent=score; saveHigh() } }
+      function moveRight(){ const copy=board.slice(); for(let r=0;r<4;r++){ const row=copy.slice(r*4,r*4+4).reverse(); const s=slide(row).reverse(); for(let c=0;c<4;c++) board[r*4+c]=s[c] } addRandom(); render(); scoreEl.textContent=score; saveHigh() }
+      function moveUp(){ rotate(); moveLeft(); rotate(); rotate(); rotate(); }
+      function moveDown(){ rotate(); moveRight(); rotate(); rotate(); rotate(); }
+      function saveHigh(){ const prev=LS.get('g2048_highscore',0)||0; if(score>prev) LS.set('g2048_highscore',score) }
+      document.addEventListener('keydown',e=>{ const k=e.key; if(['ArrowLeft','a','A'].includes(k)){ moveLeft() } else if(['ArrowRight','d','D'].includes(k)){ moveRight() } else if(['ArrowUp','w','W'].includes(k)){ moveUp() } else if(['ArrowDown','s','S'].includes(k)){ moveDown() } });
+      resetBtn.addEventListener('click',createBoard); createBoard(); window.Game2048={moveLeft,moveRight,moveUp,moveDown,createBoard}
+    })();
+
+    // ---------- Quiz (percentage saved) ----------
+    (function(){
+      const qEl=document.getElementById('quiz-q'); const optsEl=document.getElementById('quiz-options'); const nextBtn=document.getElementById('quiz-next'); const scoreEl=document.getElementById('quiz-score');
+      const qs=[{q:'Which is a prime number?',opts:['4','9','11','15'],a:2},{q:'Capital of France?',opts:['Berlin','Paris','Rome','Madrid'],a:1},{q:'5 × 6 = ?',opts:['11','30','25','40'],a:1},{q:'Which planet is known as the Red Planet?',opts:['Earth','Mars','Jupiter','Venus'],a:1},{q:'Water freezes at ___ °C',opts:['0','100','32','-1'],a:0}];
+      let idx=0,score=0,answered=0;
+      function render(){ const cur=qs[idx]; qEl.textContent=(idx+1)+'. '+cur.q; optsEl.innerHTML=''; cur.opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=o; b.onclick=()=>{ if(b.disabled) return; answered++; b.disabled=true; Array.from(optsEl.children).forEach(x=>x.disabled=true); if(i===cur.a){ b.style.borderColor='rgba(6,182,212,0.8)'; score++ } else { b.style.borderColor='rgba(255,80,80,0.6)'; if(optsEl.children[cur.a]) optsEl.children[cur.a].style.borderColor='rgba(6,182,212,0.8)'} scoreEl.textContent='Score: '+score +'/'+answered; // if finished all questions, save percent
+            if(answered===qs.length){ const percent = Math.round((score/answered)*100); const prev = LS.get('quiz_best_percent',null); if(prev===null || percent>prev) LS.set('quiz_best_percent',percent); } }; optsEl.appendChild(b) }) }
+      nextBtn.addEventListener('click',()=>{ idx=(idx+1)%qs.length; // if cycling back, reset answered and score to allow replay
+        if(idx===0){ score=0; answered=0; scoreEl.textContent='Score: 0/0'; }
+        render() });
+      render(); scoreEl.textContent='Score: 0/0';
+    })();
+
+    // ---------- On-screen overlays and swipe ----------
+    (function(){
+      // create overlays
+      const snakeSec = document.getElementById('snake');
+      const overlay = document.createElement('div'); overlay.id='touch-overlay'; overlay.style.cssText='position:absolute;pointer-events:none;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:24px';
+      const pad = document.createElement('div'); pad.style.cssText='pointer-events:auto;display:grid;grid-template-columns:56px 56px 56px;gap:8px;';
+      const up=document.createElement('button'); up.textContent='▲'; const left=document.createElement('button'); left.textContent='◀'; const right=document.createElement('button'); right.textContent='▶'; const down=document.createElement('button'); down.textContent='▼';
+      [up,left,right,down].forEach(b=>{b.className='btn'; b.style.padding='10px'; b.style.minWidth='56px'; b.style.borderRadius='10px';});
+      pad.appendChild(up); pad.appendChild(right); pad.appendChild(left); pad.appendChild(down); overlay.appendChild(pad); snakeSec.style.position='relative'; snakeSec.appendChild(overlay);
+      up.addEventListener('click',()=>window.Snake && window.Snake.setDirection({x:0,y:-1})); down.addEventListener('click',()=>window.Snake && window.Snake.setDirection({x:0,y:1})); left.addEventListener('click',()=>window.Snake && window.Snake.setDirection({x:-1,y:0})); right.addEventListener('click',()=>window.Snake && window.Snake.setDirection({x:1,y:0}));
+      // 2048 overlay
+      const gSec = document.getElementById('game2048');
+      const gOverlay = document.createElement('div'); gOverlay.style.cssText='position:absolute;pointer-events:none;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:12px';
+      const gPad = document.createElement('div'); gPad.style.cssText='pointer-events:auto;display:flex;flex-direction:column;gap:6px;';
+      const gUp=document.createElement('button'); gUp.textContent='▲'; const gLeft=document.createElement('button'); gLeft.textContent='◀'; const gRight=document.createElement('button'); gRight.textContent='▶'; const gDown=document.createElement('button'); gDown.textContent='▼';
+      [gUp,gLeft,gRight,gDown].forEach(b=>{b.className='btn'; b.style.padding='8px'; b.style.width='44px'; b.style.borderRadius='8px'});
+      const row = document.createElement('div'); row.style.display='flex'; row.style.gap='6px'; row.appendChild(gLeft); row.appendChild(gRight);
+      gPad.appendChild(gUp); gPad.appendChild(row); gPad.appendChild(gDown); gOverlay.appendChild(gPad); gSec.style.position='relative'; gSec.appendChild(gOverlay);
+      gUp.addEventListener('click',()=>window.Game2048 && window.Game2048.moveUp()); gDown.addEventListener('click',()=>window.Game2048 && window.Game2048.moveDown()); gLeft.addEventListener('click',()=>window.Game2048 && window.Game2048.moveLeft()); gRight.addEventListener('click',()=>window.Game2048 && window.Game2048.moveRight());
+
+      // swipe handling
+      let startX=0,startY=0,endX=0,endY=0; const minDist=30;
+      document.addEventListener('touchstart',e=>{ startX=e.changedTouches[0].clientX; startY=e.changedTouches[0].clientY; },{passive:true});
+      document.addEventListener('touchend',e=>{ endX=e.changedTouches[0].clientX; endY=e.changedTouches[0].clientY; const dx=endX-startX; const dy=endY-startY; if(Math.abs(dx)<minDist && Math.abs(dy)<minDist) return; if(window.activeGameId==='snake'){ if(Math.abs(dx)>Math.abs(dy)){ if(dx>0) window.Snake && window.Snake.setDirection({x:1,y:0}); else window.Snake && window.Snake.setDirection({x:-1,y:0}); } else { if(dy>0) window.Snake && window.Snake.setDirection({x:0,y:1}); else window.Snake && window.Snake.setDirection({x:0,y:-1}); } } if(window.activeGameId==='game2048'){ if(Math.abs(dx)>Math.abs(dy)){ if(dx>0) window.Game2048 && window.Game2048.moveRight(); else window.Game2048 && window.Game2048.moveLeft(); } else { if(dy>0) window.Game2048 && window.Game2048.moveDown(); else window.Game2048 && window.Game2048.moveUp(); } } },{passive:true});
+    })();
+
+    function updateControlsVisibility(){ // show overlays only when their game is active
+      const overlays = document.querySelectorAll('.card .preview > canvas, .card .preview > div'); // noop placeholder
+      // show/hide snake overlay
+      const snakeCard = document.getElementById('snake'); const overlay = snakeCard.querySelector('#touch-overlay'); if(overlay) overlay.style.display = (window.activeGameId==='snake')? 'flex' : 'none';
+      // 2048 overlay
+      const gCard = document.getElementById('game2048'); const gOverlay = gCard.querySelector('div[style*="pointer-events:none"]'); if(gOverlay) gOverlay.style.display = (window.activeGameId==='game2048')? 'flex' : 'none';
+    }
+
+    // About / splash
+    document.getElementById('about-btn').addEventListener('click',()=>alert('Arcade Dashboard — built for learning and quick play.'));
+    document.getElementById('splash-replay').addEventListener('click',()=>{ alert('Welcome back to Arcade Dashboard!') });
+
+    // initialize controls visibility
+    updateControlsVisibility();
+
+  </script>
+</body>
+</html>
